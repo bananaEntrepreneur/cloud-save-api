@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+sqlalchemy
+asyncpg
+aiofiles
+pydantic
+python-dotenv
+psycopg2-binary
+uuid
