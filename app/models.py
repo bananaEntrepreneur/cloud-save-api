@@ -16,7 +16,7 @@ class GameSave(Base):
     __tablename__ = "game_saves"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    telegram_id = Column(String, nullable=False)
+    telegram_id = Column(String, nullable=False, index=True)
     api_key_id = Column(UUID(as_uuid=True), ForeignKey("api_keys.id"), nullable=False)
     path = Column(String, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)

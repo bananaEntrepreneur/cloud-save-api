@@ -17,6 +17,7 @@ pip-log.txt
 # IDE
 .vscode/
 .idea/
+idea/
 *.swp
 *.swo
 
