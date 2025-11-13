@@ -79,7 +79,7 @@ async def update_save(telegram_id: str, request: SaveRequest, api_key: ApiKey = 
         except FileNotFoundError:
             pass  # Файл уже удален
         save.path = file_path
-        save.updated_at = datetime.now()
+        save.updated_at = datetime.utcnow()
         await db.commit()
         status = "updated"
     else:
