@@ -23,7 +23,13 @@ app = FastAPI(title="SaveCloud API", description="API for game saves management"
 
 async def get_db():
     async with async_session() as session:
-        yield session
+        try:
+            yield session
+        except Exception:
+            await session.rollback()
+            raise
+        finally:
+            await session.close()
 
 async def validate_api_key(x_api_key: str = Header(None), db: AsyncSession = Depends(get_db)):
     if not x_api_key:
