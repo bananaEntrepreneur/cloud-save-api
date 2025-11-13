@@ -3,7 +3,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 import aiofiles
 import aiofiles.os as async_os
-import json
 import os
 import uuid
 from datetime import datetime

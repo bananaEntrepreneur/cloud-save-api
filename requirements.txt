@@ -16,7 +16,7 @@ python-dotenv==1.0.1
 # Utilities
 uuid==1.30
 
-# Hash
+# Hash crypting
 bcrypt==4.1.2
 passlib[bcrypt]==1.7.4
 
