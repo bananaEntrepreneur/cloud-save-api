@@ -1,11 +1,17 @@
 from fastapi import FastAPI, Depends, HTTPException, Header
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.database import async_session
-from app.models import GameSave, ApiKey, Base
 from sqlalchemy.future import select
 import aiofiles
+import json
 import os
+import uuid
+from datetime import datetime
 from dotenv import load_dotenv
+
+from app.database import async_session
+from app.models import GameSave, ApiKey
+from app.schemas import SaveRequest
+
 
 load_dotenv()
 JSON_STORAGE_PATH = os.getenv("JSON_STORAGE_PATH", "./saves")
@@ -38,3 +44,36 @@ async def get_save(telegram_id: str, api_key: ApiKey = Depends(validate_api_key)
         return {"save": content}
     except FileNotFoundError:
         raise HTTPException(status_code=404, detail="Save file not found")
+
+@app.post("/saves/{telegram_id}")
+async def update_save(telegram_id: str, request: SaveRequest, api_key: ApiKey = Depends(validate_api_key), db: AsyncSession = Depends(get_db)):
+    try:
+        json.loads(request.save)  # Валидация JSON
+    except json.JSONDecodeError:
+        raise HTTPException(status_code=400, detail="Invalid JSON in save field")
+
+    result = await db.execute(select(GameSave).where(GameSave.telegram_id == telegram_id, GameSave.api_key_id == api_key.id))
+    save = result.scalars().first()
+
+    # Формируем уникальный путь к файлу
+    file_path = os.path.join(JSON_STORAGE_PATH, f"{telegram_id}_{uuid.uuid4().hex[:8]}.json")
+
+    # Асинхронная запись файла
+    async with aiofiles.open(file_path, 'w') as f:
+        await f.write(request.save)
+
+    if save:
+        # Удаляем старый файл, если существует
+        if os.path.exists(save.path):
+            os.remove(save.path)
+        save.path = file_path
+        save.updated_at = datetime.utcnow()
+        await db.commit()
+        status = "updated"
+    else:
+        new_save = GameSave(telegram_id=telegram_id, api_key_id=api_key.id, path=file_path)
+        db.add(new_save)
+        await db.commit()
+        status = "created"
+
+    return {"status": status, "telegram_id": telegram_id}
