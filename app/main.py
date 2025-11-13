@@ -55,6 +55,10 @@ async def get_save(telegram_id: str, api_key: ApiKey = Depends(validate_api_key)
 
 @app.post("/saves/{telegram_id}")
 async def update_save(telegram_id: str, request: SaveRequest, api_key: ApiKey = Depends(validate_api_key), db: AsyncSession = Depends(get_db)):
+    content_length = request.headers.get('content-length')
+    if content_length and int(content_length) > 10_485_760:  # 10MB
+        raise HTTPException(status_code=413, detail="File too large")
+
     result = await db.execute(select(GameSave).where(GameSave.telegram_id == telegram_id, GameSave.api_key_id == api_key.id))
     save = result.scalars().first()
 
