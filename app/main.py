@@ -9,9 +9,9 @@ import uuid
 from datetime import datetime
 from dotenv import load_dotenv
 
-from app.database import async_session
-from app.models import GameSave, ApiKey
-from app.schemas import SaveRequest
+from database import async_session
+from models import GameSave, ApiKey
+from schemas import SaveRequest
 
 
 load_dotenv()
@@ -79,7 +79,7 @@ async def update_save(telegram_id: str, request: SaveRequest, api_key: ApiKey = 
         except FileNotFoundError:
             pass  # Файл уже удален
         save.path = file_path
-        save.updated_at = datetime.utcnow()
+        save.updated_at = datetime.now()
         await db.commit()
         status = "updated"
     else:
