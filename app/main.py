@@ -2,6 +2,7 @@ from fastapi import FastAPI, Depends, HTTPException, Header
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 import aiofiles
+import aiofiles.os as async_os
 import json
 import os
 import uuid
@@ -18,6 +19,7 @@ JSON_STORAGE_PATH = os.getenv("JSON_STORAGE_PATH", "./saves")
 os.makedirs(JSON_STORAGE_PATH, exist_ok=True)
 
 app = FastAPI(title="SaveCloud API", description="API for game saves management")
+
 
 async def get_db():
     async with async_session() as session:
@@ -58,9 +60,11 @@ async def update_save(telegram_id: str, request: SaveRequest, api_key: ApiKey = 
     # Формируем уникальный путь к файлу
     file_path = os.path.join(JSON_STORAGE_PATH, f"{telegram_id}_{uuid.uuid4().hex[:8]}.json")
 
-    # Асинхронная запись файла
-    async with aiofiles.open(file_path, 'w') as f:
-        await f.write(request.save)
+    try:
+        async with aiofiles.open(file_path, 'w') as f:
+            await f.write(request.save)
+    except (OSError, IOError) as e:
+        raise HTTPException(status_code=500, detail=f"Failed to save file: {str(e)}")
 
     if save:
         # Удаляем старый файл, если существует

@@ -24,3 +24,6 @@ idea/
 # OS
 .DS_Store
 Thumbs.db
+
+# Saves
+app/saves
