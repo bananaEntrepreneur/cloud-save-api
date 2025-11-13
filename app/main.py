@@ -74,8 +74,10 @@ async def update_save(telegram_id: str, request: SaveRequest, api_key: ApiKey = 
 
     if save:
         # Удаляем старый файл, если существует
-        if os.path.exists(save.path):
-            os.remove(save.path)
+        try:
+            await async_os.remove(save.path)
+        except FileNotFoundError:
+            pass  # Файл уже удален
         save.path = file_path
         save.updated_at = datetime.utcnow()
         await db.commit()
