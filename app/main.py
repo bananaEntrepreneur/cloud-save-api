@@ -16,7 +16,7 @@ load_dotenv()
 JSON_STORAGE_PATH = os.getenv("JSON_STORAGE_PATH", "./saves")
 os.makedirs(JSON_STORAGE_PATH, exist_ok=True)
 
-app = FastAPI(title="SaveCloud API", description="API for game saves management")
+app = FastAPI(title="SaveCloud API", description="API for JSON saves management")
 
 async def get_db():
     async with async_session() as session:
@@ -79,19 +79,37 @@ async def update_save(
         raise HTTPException(status_code=500, detail=f"Failed to save file: {str(e)}")
 
     if save:
-        # Удаляем старый файл, если существует
-        try:
-            await async_os.remove(save.path)
-        except FileNotFoundError:
-            pass  # Файл уже удален
+        old_path = save.path
         save.path = file_path
         save.updated_at = datetime.utcnow()
-        await db.commit()
         status = "updated"
     else:
-        new_save = GameSave(telegram_id=telegram_id, api_key_id=api_key.id, path=file_path)
+        new_save = GameSave(
+            telegram_id=telegram_id,
+            api_key_id=api_key.id,
+            path=file_path
+        )
         db.add(new_save)
-        await db.commit()
+        old_path = None
         status = "created"
+
+    try:
+        # Пытаемся применить изменения в БД
+        await db.commit()
+    except Exception as e:
+        # Если коммит не удался - откатываем файловые изменения
+        try:
+            # Удаляем новый, неиспользуемый файл
+            await async_os.remove(file_path)
+        except FileNotFoundError:
+            pass  # Если не успел создаться
+        raise e  # Пробрасываем ошибку БД наверх
+
+    # Если коммит удался - удаляем старый файл
+    if old_path:
+        try:
+            await async_os.remove(old_path)
+        except FileNotFoundError:
+            pass
 
     return {"status": status, "telegram_id": telegram_id}
