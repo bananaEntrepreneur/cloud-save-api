@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Depends, HTTPException, Header
+from fastapi import FastAPI, Depends, HTTPException, Header, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 import aiofiles
@@ -12,13 +12,11 @@ from database import async_session
 from models import GameSave, ApiKey
 from schemas import SaveRequest
 
-
 load_dotenv()
 JSON_STORAGE_PATH = os.getenv("JSON_STORAGE_PATH", "./saves")
 os.makedirs(JSON_STORAGE_PATH, exist_ok=True)
 
 app = FastAPI(title="SaveCloud API", description="API for game saves management")
-
 
 async def get_db():
     async with async_session() as session:
@@ -40,7 +38,11 @@ async def validate_api_key(x_api_key: str = Header(None), db: AsyncSession = Dep
     return api_key_obj
 
 @app.get("/saves/{telegram_id}")
-async def get_save(telegram_id: str, api_key: ApiKey = Depends(validate_api_key), db: AsyncSession = Depends(get_db)):
+async def get_save(
+        telegram_id: str,
+        api_key: ApiKey = Depends(validate_api_key),
+        db: AsyncSession = Depends(get_db)
+):
     result = await db.execute(select(GameSave).where(GameSave.telegram_id == telegram_id, GameSave.api_key_id == api_key.id))
     save = result.scalars().first()
     if not save:
@@ -53,9 +55,15 @@ async def get_save(telegram_id: str, api_key: ApiKey = Depends(validate_api_key)
         raise HTTPException(status_code=404, detail="Save file not found")
 
 @app.post("/saves/{telegram_id}")
-async def update_save(telegram_id: str, request: SaveRequest, api_key: ApiKey = Depends(validate_api_key), db: AsyncSession = Depends(get_db)):
-    content_length = request.headers.get('content-length')
-    if content_length and int(content_length) > 10_485_760:  # 10MB
+async def update_save(
+        telegram_id: str,
+        request: SaveRequest,
+        fastapi_request: Request,
+        api_key: ApiKey = Depends(validate_api_key),
+        db: AsyncSession = Depends(get_db)
+):
+    content_length = fastapi_request.headers.get('content-length')
+    if content_length and int(content_length) > 10_485_760: # 10 MB
         raise HTTPException(status_code=413, detail="File too large")
 
     result = await db.execute(select(GameSave).where(GameSave.telegram_id == telegram_id, GameSave.api_key_id == api_key.id))
