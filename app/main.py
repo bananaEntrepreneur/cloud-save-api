@@ -12,6 +12,6 @@ app = FastAPI(
     version=settings.VERSION
 )
 
-# Подключаем роутеры
+# Подключаем ручки
 app.include_router(health.router)
 app.include_router(saves.router)

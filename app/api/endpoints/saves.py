@@ -1,5 +1,6 @@
 from fastapi import APIRouter, HTTPException, Request, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
+from aiofiles import open
 from app.api.dependencies import validate_api_key, get_db
 from app.database.models import ApiKey
 from app.schemas.saves import SaveRequest
@@ -21,7 +22,7 @@ async def get_save(
         raise HTTPException(status_code=404, detail="Save not found")
 
     try:
-        async with aiofiles.open(save.path, 'r') as f:
+        async with open(save.path, 'r') as f:
             content = await f.read()
         return {"save": content}
     except FileNotFoundError:
@@ -38,7 +39,7 @@ async def update_save(
 ):
     # Проверка размера
     content_length = fastapi_request.headers.get('content-length')
-    if content_length and int(content_length) > 10_485_760:
+    if content_length and int(content_length) > 10_485_760: # 10 MB
         raise HTTPException(status_code=413, detail="File too large")
 
     save_service = SaveService(db)
