@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+.env
+.venv
+venv/
+env/
+.idea
+.vscode
+.git
+.gitignore
+README.md
+Dockerfile
+docker-compose.yml
+.dockerignore
+saves/  # Data should not be in container
+*.log
+.coverage
+.pytest_cache/

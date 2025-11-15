@@ -8,7 +8,7 @@ async def root():
     return {
         "message": "Welcome to SaveCloud API",
         "version": "1.0.0",
-        "description": "Game saves storage service for WebGL applications",
+        "description": "JSON file storage service for Telegram applications",
         "endpoints": {
             "documentation": "/docs",
             "redoc": "/redoc",

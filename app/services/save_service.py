@@ -1,3 +1,4 @@
+# save_service.py
 import aiofiles
 import aiofiles.os as async_os
 import os
@@ -30,12 +31,17 @@ class SaveService:
     ):
         existing_save = await self.get_save(telegram_id, api_key_id)
 
-        # Создаем путь к файлу
-        file_path = os.path.join(settings.JSON_STORAGE_PATH, f"{telegram_id}_{uuid.uuid4().hex[:8]}.json")
+        # Создаем путь к файлу с проверкой директории
+        filename = f"{telegram_id}_{api_key_id.hex[:8]}.json"
+        file_path = os.path.join(settings.JSON_STORAGE_PATH, filename)
+
+        # Убедимся, что директория существует
+        dir_path = os.path.dirname(file_path)
+        await async_os.makedirs(dir_path, exist_ok=True)
 
         # Записываем файл
         try:
-            async with aiofiles.open(file_path, 'w') as f:
+            async with aiofiles.open(file_path, 'w', encoding='utf-8') as f:
                 await f.write(save_data)
         except (OSError, IOError) as e:
             raise Exception(f"Failed to save file: {str(e)}")
@@ -66,7 +72,7 @@ class SaveService:
             raise e
 
         # Удаляем старый файл после успешного коммита
-        if old_path:
+        if old_path and old_path != file_path:
             try:
                 await async_os.remove(old_path)
             except FileNotFoundError:
